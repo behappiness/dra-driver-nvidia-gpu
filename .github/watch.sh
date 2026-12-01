@@ -5,8 +5,9 @@
 set -euo pipefail
 
 UPSTREAM=kubernetes-sigs/dra-driver-nvidia-gpu
-git config --global user.name "github-actions[bot]"
-git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+bot="$APP_SLUG[bot]"
+git config --global user.name "$bot"
+git config --global user.email "$(gh api "users/$bot" --jq .id)+$bot@users.noreply.github.com"
 
 # The submodule sits on a release tag; the shallow checkout has no tags.
 current=$(git ls-remote --tags "https://github.com/$UPSTREAM.git" |
@@ -45,4 +46,3 @@ git add upstream patches
 git commit --quiet -m "Move the queue to upstream $latest" -m "$body"
 git push --quiet origin "HEAD:$branch"
 gh pr create --head "$branch" --base "$GITHUB_REF_NAME" --title "Upstream $latest" --body "$body"
-gh workflow run build.yaml --ref "$branch" # PRs opened by GITHUB_TOKEN start no workflows
