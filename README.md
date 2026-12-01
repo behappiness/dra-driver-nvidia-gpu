@@ -4,9 +4,9 @@ This branch builds [kubernetes-sigs/dra-driver-nvidia-gpu](https://github.com/ku
 with the fixes that GPU passthrough to VMs (`vfio.gpu.nvidia.com` claims) needs
 on Talos Linux. It holds no driver source. It holds:
 
-- `BASE`: the upstream release tag the queue applies to.
+- `upstream`: a submodule pinned to the upstream release the queue applies to.
 - `patches/`: the queue, in `git am` order.
-- `.github/workflows/talos-image.yaml`: the CI that builds the image.
+- `.github/workflows/build.yaml` and `.github/watch.sh`: the CI that builds the image and watches upstream.
 
 The image is `ghcr.io/behappiness/dra-driver-nvidia-gpu:<base>-talos.<tree>`.
 `<tree>` is the source tree hash after patching, so a tag always names exactly
@@ -27,14 +27,9 @@ one source. `<base>-talos` is a moving alias to the latest build.
 
 ## How it stays current
 
-The workflow runs on every push here and daily at 05:17 UTC.
-
-1. **Push run:** it builds on `BASE`.
-2. **Daily run:** it builds on the newest upstream release.
-3. **Applying:** it applies the queue with `git am --3way --empty=drop`. A patch that upstream has merged applies empty and is dropped.
-4. **Testing and pushing:** it runs `go test -race ./...`, then builds and pushes the image. It skips the build if that tag already exists.
-5. **When a new release takes the queue cleanly:** the workflow commits the rebased queue and the new `BASE` here. It also opens an issue naming the new image. That issue is the signal to bump the cluster.
-6. **When the queue does not apply, or tests or the build fail:** the workflow opens an issue (or comments on the open one) with the run link. To fix it, rebase the queue by hand. Check out the new tag, `git am -3` the patches, resolve the conflicts, then `git format-patch --zero-commit --no-signature <tag>..HEAD -o patches`. Update `BASE` and push.
+1. **Build** (every push, and a watcher's branch): it applies the queue to the submodule with `git am --3way --empty=drop`, runs `go test -race ./...`, then builds and pushes the image with the Actions build cache. It skips both if that tag already exists. `<base>-talos` moves on the default branch only.
+2. **Watch** (daily at 05:17 UTC): when upstream releases, it pushes `bump/upstream-<tag>` with the submodule moved and the queue re-applied, opens a PR (GitHub emails the owner) and starts that branch's build. A patch that upstream has merged applies empty and is dropped; the PR lists it. Merge once the build is green, then bump the cluster.
+3. **When the queue does not apply:** the watcher opens an issue instead. Rebase by hand: check out the new tag in the submodule, `git am -3` the patches, resolve the conflicts, then `git format-patch --zero-commit --no-signature <tag>..HEAD -o ../patches` and push with the submodule moved.
 
 Deploying is deliberately manual. The cluster pins an exact tag, and a new image goes in together with the matching chart version:
 
