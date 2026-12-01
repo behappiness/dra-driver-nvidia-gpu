@@ -24,6 +24,7 @@ one source. `<base>-talos` is a moving alias to the latest build.
 | 0006 | `--vfio-unbind-releasing-holders`: named clients that release the GPU when it is unbound do not block the switch. This is meant for dcgm-exporter with its bind/unbind watch (driver 590+, DCGM 4.5+). Empty by default. | not yet |
 | 0007 | After a plugin restart, the plugin again withdraws the sibling of a still-prepared device. Before this, the vfio twin of a GPU in use was advertised again. | not yet |
 | 0008 | `--vfio-switch-hooks-configmap`: shell scripts from a ConfigMap in the plugin's namespace run on every driver switch, `unbound.<name>` with no driver bound and `bound.<name>` after the target is bound, with `PCI_ADDRESS` and `DRIVER` set; a failing hook fails the switch. For host-specific steps such as a secondary bus reset (FLR can leave an RTX 3090's firmware unbooted, RmInitAdapter 0x62:0x65). The plugin's service account needs `get` on that ConfigMap. Empty by default. | not yet |
+| 0009 | `start.<name>` hooks from the same ConfigMap run once at plugin start for every GPU, with `DRIVER` its current driver, for what a reboot undoes (a power limit is back at the default after one). A failing hook fails the start. | not yet |
 
 ## How it stays current
 
