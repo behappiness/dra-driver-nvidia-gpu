@@ -7,6 +7,8 @@ name: build
 on:
   push:
     branches: [talos]
+  pull_request:
+    branches: [talos]
   schedule:
     - cron: "17 5 * * *"
   workflow_dispatch:
