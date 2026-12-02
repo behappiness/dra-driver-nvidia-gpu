@@ -90,7 +90,7 @@ jobs:
             IMAGE_NAME="$IMAGE" IMAGE_TAG="$TAG" \
             BUILD_MULTI_ARCH_IMAGES=true PUSH_ON_BUILD=true \
             DOCKER_BUILD_PLATFORM_OPTIONS=--platform=linux/amd64 \
-            DOCKER_BUILD_OPTIONS="--output=type=image,push=true --provenance=false --sbom=false --label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY --cache-from=type=registry,ref=$IMAGE/cache:image --cache-to=type=registry,ref=$IMAGE/cache:image,mode=max,ignore-error=true"
+            DOCKER_BUILD_OPTIONS="--output=type=image,push=true --provenance=false --sbom=false --label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY --cache-from=type=registry,ref=$IMAGE/buildcache:image --cache-to=type=registry,ref=$IMAGE/buildcache:image,mode=max,ignore-error=true"
           echo "Image: \`$IMAGE:$TAG\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Move the alias
