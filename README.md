@@ -28,7 +28,7 @@ one source. `<base>-talos` is a moving alias to the latest build.
 
 ## How it stays current
 
-1. **Build** (every push, and a watcher's branch): it applies the queue to the submodule with `git am --3way --empty=drop`, runs `go test -race ./...`, then builds and pushes the image with the Actions build cache. It skips both if that tag already exists. `<base>-talos` moves on the default branch only.
+1. **Build** (every push, and a watcher's branch): it applies the queue to the submodule with `git am --3way --empty=drop`, runs `go test -race ./...`, then builds and pushes the image with a registry build cache in GHCR (`cache:image`). It runs on the owner's homelab runner (k8s/arc-runners), except PRs from other people's forks, which stay on GitHub's. It skips both if that tag already exists. `<base>-talos` moves on the default branch only.
 2. **Watch** (daily at 05:17 UTC): when upstream releases, it pushes `bump/upstream-<tag>` with the submodule moved and the queue re-applied, opens a PR as the watcher app (GitHub emails the owner), which runs the build. A patch that upstream has merged applies empty and is dropped; the PR lists it. Merge once the build is green, then bump the cluster.
 3. **When the queue does not apply:** the watcher opens an issue instead. Rebase by hand: check out the new tag in the submodule, `git am -3` the patches, resolve the conflicts, then `git format-patch --zero-commit --no-signature <tag>..HEAD -o ../patches` and push with the submodule moved.
 

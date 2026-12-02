@@ -37,11 +37,17 @@ env:
 jobs:
   build:
     if: github.event_name != 'schedule' && !inputs.watch
-    runs-on: ubuntu-24.04
+    # The owner's runners (k8s/arc-runners); a PR from someone else's fork stays on GitHub's, since the
+    # homelab runner is privileged on the owner's node.
+    runs-on: ${{ github.event.pull_request.head.repo.full_name != github.repository && github.event_name == 'pull_request' && 'ubuntu-24.04' || 'homelab' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
+
+      - name: Install what the homelab runner image lacks
+        if: runner.environment == 'self-hosted'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends make gcc libc6-dev # cgo, for -race
 
       - name: Apply the patch queue
         id: base
@@ -71,10 +77,6 @@ jobs:
         working-directory: upstream
         run: go test -race ./...
 
-      # Exposes the Actions cache API to the buildx cache below.
-      - if: steps.base.outputs.exists != 'true'
-        uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
-
       - name: Build and push the image
         if: steps.base.outputs.exists != 'true'
         working-directory: upstream
@@ -82,13 +84,13 @@ jobs:
           TAG: ${{ steps.base.outputs.tag }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx create --use --name talos > /dev/null
+          docker buildx create --use --name talos --buildkitd-flags "--oci-worker-gc=false" > /dev/null
           # BUILD_MULTI_ARCH_IMAGES only switches on push; the platform is pinned.
           make -f deployments/container/Makefile build \
             IMAGE_NAME="$IMAGE" IMAGE_TAG="$TAG" \
             BUILD_MULTI_ARCH_IMAGES=true PUSH_ON_BUILD=true \
             DOCKER_BUILD_PLATFORM_OPTIONS=--platform=linux/amd64 \
-            DOCKER_BUILD_OPTIONS="--output=type=image,push=true --provenance=false --sbom=false --label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY --cache-from=type=gha,scope=image --cache-to=type=gha,scope=image,mode=max"
+            DOCKER_BUILD_OPTIONS="--output=type=image,push=true --provenance=false --sbom=false --label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY --cache-from=type=registry,ref=$IMAGE/cache:image --cache-to=type=registry,ref=$IMAGE/cache:image,mode=max,ignore-error=true"
           echo "Image: \`$IMAGE:$TAG\`" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Move the alias
