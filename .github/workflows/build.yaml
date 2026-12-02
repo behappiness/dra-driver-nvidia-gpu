@@ -39,7 +39,7 @@ jobs:
     if: github.event_name != 'schedule' && !inputs.watch
     # The owner's runners (k8s/arc-runners); a PR from someone else's fork stays on GitHub's, since the
     # homelab runner is privileged on the owner's node.
-    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || 'homelab' }}
+    runs-on: ${{ github.event.pull_request.head.repo.full_name != github.repository && github.event_name == 'pull_request' && 'ubuntu-24.04' || 'homelab' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
