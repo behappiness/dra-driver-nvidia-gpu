@@ -21,9 +21,9 @@ procMeminfoPath and TestGetDefaultShmSize are dropped, because they belong to
 main's getDefaultShmSize(path), which v0.5.1 does not have.
 ---
  cmd/gpu-kubelet-plugin/sharing.go      |  38 +--
- cmd/gpu-kubelet-plugin/sharing_test.go | 355 ++++++++++++++++++++++---
+ cmd/gpu-kubelet-plugin/sharing_test.go | 359 ++++++++++++++++++++++---
  templates/mps-control-daemon.tmpl.yaml |  65 +++--
- 3 files changed, 372 insertions(+), 86 deletions(-)
+ 3 files changed, 376 insertions(+), 86 deletions(-)
 
 diff --git a/cmd/gpu-kubelet-plugin/sharing.go b/cmd/gpu-kubelet-plugin/sharing.go
 index 4408fb119..3e126e89e 100644
@@ -94,7 +94,7 @@ index 4408fb119..3e126e89e 100644
  
  	if config != nil && config.DefaultActiveThreadPercentage != nil {
 diff --git a/cmd/gpu-kubelet-plugin/sharing_test.go b/cmd/gpu-kubelet-plugin/sharing_test.go
-index f28b45243..d0da89a77 100644
+index f28b45243..6a6e0afc5 100644
 --- a/cmd/gpu-kubelet-plugin/sharing_test.go
 +++ b/cmd/gpu-kubelet-plugin/sharing_test.go
 @@ -17,53 +17,17 @@
@@ -163,10 +163,14 @@ index f28b45243..d0da89a77 100644
  		},
  	)
  	require.NoError(t, err)
-@@ -91,3 +54,313 @@ func TestRenderMpsControlDaemonDeploymentImagePullSettings(t *testing.T) {
+@@ -91,3 +54,317 @@ func TestRenderMpsControlDaemonDeploymentImagePullSettings(t *testing.T) {
  	require.Len(t, deployment.Spec.Template.Spec.Containers, 1)
  	require.Equal(t, corev1.PullAlways, deployment.Spec.Template.Spec.Containers[0].ImagePullPolicy)
  }
++
++const mpsTemplatePath = "../../templates/mps-control-daemon.tmpl.yaml"
++
++const mpsTestShmDirectory = "/var/lib/kubelet/plugins/gpu.nvidia.com/mps/test/shm"
 +
 +func renderMpsTestDeployment(t *testing.T, chroot bool) *corev1.PodSpec {
 +	t.Helper()
