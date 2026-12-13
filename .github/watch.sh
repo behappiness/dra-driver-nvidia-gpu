@@ -16,7 +16,8 @@ latest=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
 [ "$current" = "$latest" ] && exit 0
 
 branch=bump/upstream-$latest
-if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+# A branch without a PR is a proposal a failed run left half done: it is pushed again below.
+if gh pr list --head "$branch" --state all --json number --jq '.[0].number' | grep -q .; then
   echo "$branch is already proposed"
   exit 0
 fi
@@ -44,5 +45,5 @@ body="From $current. Merge once the build is green, then bump the chart to $late
 [ -n "$dropped" ] && body+=$'\n\nDropped, upstream now carries them:\n'"$dropped"
 git add upstream patches
 git commit --quiet -m "Move the queue to upstream $latest" -m "$body"
-git push --quiet origin "HEAD:$branch"
+git push --quiet --force origin "HEAD:$branch"
 gh pr create --head "$branch" --base "$GITHUB_REF_NAME" --title "Upstream $latest" --body "$body"
