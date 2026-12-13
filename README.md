@@ -1,8 +1,8 @@
 # dra-driver-nvidia-gpu for Talos (patch queue)
 
 This branch builds [kubernetes-sigs/dra-driver-nvidia-gpu](https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu)
-with the fixes that GPU passthrough to VMs (`vfio.gpu.nvidia.com` claims) needs
-on Talos Linux. It holds no driver source. It holds:
+with the fixes that GPU passthrough to VMs (`vfio.gpu.nvidia.com` claims) and
+MPS need on Talos Linux. It holds no driver source. It holds:
 
 - `upstream`: a submodule pinned to the upstream release the queue applies to.
 - `patches/`: the queue, in `git am` order.
@@ -25,6 +25,7 @@ one source. `<base>-talos` is a moving alias to the latest build.
 | 0007 | After a plugin restart, the plugin again withdraws the sibling of a still-prepared device. Before this, the vfio twin of a GPU in use was advertised again. | not yet |
 | 0008 | `--vfio-switch-hooks-configmap`: shell scripts from a ConfigMap in the plugin's namespace run on every driver switch, `unbound.<name>` with no driver bound and `bound.<name>` after the target is bound, with `PCI_ADDRESS` and `DRIVER` set; a failing hook fails the switch. For host-specific steps such as a secondary bus reset (FLR can leave an RTX 3090's firmware unbooted, RmInitAdapter 0x62:0x65). The plugin's service account needs `get` on that ConfigMap. Empty by default. | not yet |
 | 0009 | `start.<name>` hooks from the same ConfigMap run once at plugin start for every GPU, with `DRIVER` its current driver, for what a reboot undoes (a power limit is back at the default after one). A failing hook fails the start. | not yet |
+| 0010 | MPS starts with a read-only, shell-less driver root such as Talos's `/usr/local`: MPS state is kept outside the driver root, only NVIDIA libraries go on the library path (no host libc), and chroot stays for full driver roots. Backported to v0.5.1, dropping `main`'s `procMeminfoPath` and its test. | [#1602](https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/pull/1602) (fixes #1596, #1606) |
 
 ## How it stays current
 
